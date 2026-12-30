@@ -15,7 +15,7 @@ enum Vista { QUADRANTE, MENU, RAPIDO, IN_APP, GALLERIA, RECENTI, SPEGNERE };
 static Vista vista = QUADRANTE;
 static int appOra = -1, nuovi = 0;
 static int aperto = -1;                                  // l'avviso che si sta leggendo per intero
-static bool prima = true, acceso = true, comodino = false;     // comodino: sul cavo resta acceso, ma piano
+static bool prima = true, acceso = true, comodino = false;     // comodino: il salvaschermo in carica
 static uint32_t ultimoUso, transDa = 0; static int transDir = 0;      // 1 da destra, 2 da sinistra, 3 dal basso, 4 dall'alto, 5 zoom
 static String brind; static uint32_t brindDa = 0;
 extern bool prendiAvviso(String&, String&, uint16_t&);
@@ -264,6 +264,8 @@ static void dita() {
   static bool forse = false, mio = false, fatto = false;
   if (coperto) { dito = intero; coperto = false; }
   leggiDito(); if (allarmeAttivo()) { barre = 0; forse = mio = false; return; }
+  static bool sveglia = false; if (dito.appena && comodino) sveglia = true;      // il primo tocco toglie solo il salvaschermo: niente luci accese per sbaglio
+  if (sveglia) { if (dito.su) sveglia = false; copri(); return; }
   if (barre && ora_ms - barreDa > 4000) { barre = 0; ridisegna = true; }
   if (dito.appena) { fatto = false; mio = barre; forse = dito.y0 < (vista == QUADRANTE ? 60 : 26) || dito.y0 > (vista == QUADRANTE ? 185 : 212); }
   if (!forse && !mio) return;
@@ -294,7 +296,38 @@ static void barreDisegna() {
 uint32_t lucePiena = 0;                                 // la torcia la rinnova a ogni fotogramma
 static float luceOra = 0;                               // la luce data davvero allo schermo: va azzerata quando si spegne, o al risveglio resta buio
 static void sfuma() { static uint32_t passo = 0; if (ora_ms - passo < 15) return; passo = ora_ms;
-  float v = !acceso ? 0 : lucePiena && ora_ms - lucePiena < 700 ? 1 : min(luceDi(imp.luce), notte() ? .12f : comodino ? .25f : 1.0f); if (v != luceOra) { luceOra = fabsf(v - luceOra) < v * .03f ? v : luceOra + (v - luceOra) * .35f; luminosita(luceOra); } }
+  float v = !acceso ? 0 : lucePiena && ora_ms - lucePiena < 700 ? 1 : min(luceDi(imp.luce), comodino ? (notte() ? .015f : .02f) : notte() ? .12f : 1.0f); if (v != luceOra) { luceOra = fabsf(v - luceOra) < v * .03f ? v : luceOra + (v - luceOra) * .35f; luminosita(luceOra); } }
+// ---- salvaschermo in carica: il quadrante quasi a tutto schermo, sul filo una linea sottile con la carica, in basso una piccola batteria. L'originale resta in "vecchia" e torna al suo posto prima del fotogramma dopo
+static bool composto = false; static int battFinta = -1;
+static void scomponi() { if (composto) memcpy(px, vecchia.getBuffer(), LATO * LATO * 2); composto = false; }
+static void inCarica() {
+  const int perc = battFinta >= 0 ? battFinta : energia.percento; const bool carica = battFinta >= 0 ? battFinta < 100 : energia.carica;
+  auto* q = (uint16_t*)vecchia.getBuffer(); memcpy(q, px, LATO * LATO * 2); composto = true;
+  constexpr int L = 230, X = 5, Y = 5, R = 14; tela.clearClipRect(); tela.fillScreen(NERO);
+  auto apri565 = [](uint16_t c) { c = swp(c); return (c | (uint32_t)c << 16) & 0x07E0F81F; };
+  auto fra = [](uint32_t a, uint32_t b, int k) { return ((a * (32 - k) + b * k) >> 5) & 0x07E0F81F; };
+  for (int y = 0; y < L; y++) { int sy = (y * 2 + 1) * LATO * 16 / L - 16, y0 = sy >> 5, y1 = min(y0 + 1, LATO - 1); int ay = max(0, max(R - y, y - (L - 1 - R)));
+    for (int x = 0; x < L; x++) { int ax = max(0, max(R - x, x - (L - 1 - R))); if (ax && ay && ax * ax + ay * ay > R * R) continue;
+      int sx = (x * 2 + 1) * LATO * 16 / L - 16, x0 = sx >> 5, x1 = min(x0 + 1, LATO - 1);
+      uint32_t c = fra(fra(apri565(q[y0 * LATO + x0]), apri565(q[y0 * LATO + x1]), sx & 31), fra(apri565(q[y1 * LATO + x0]), apri565(q[y1 * LATO + x1]), sx & 31), sy & 31);
+      px[(y + Y) * LATO + x + X] = swp(c | c >> 16); } }
+  uint16_t c = perc < 20 ? ROSSO : perc < 50 ? AMBRA : VERDE;
+  // la linea parte dalla batteria, in basso al centro, e ci torna in senso orario: più accesa verso la punta, che respira finché carica
+  constexpr float M = 118, G = 18, D = M - G, ARCO = G * PI / 2, Q = 2 * D + ARCO; const float fin = 4 * Q * perc / 100, respiro = .5f + .5f * sinf(ora_ms * .002f);
+  for (int y = 0; y < LATO; y++) for (int x = 0; x < LATO; x++) {
+    if (y > 9 && y < LATO - 10 && x == 10) x = LATO - 10;
+    float ax = fabsf(x - 119.5f), ay = fabsf(y - 119.5f), d, t;
+    if (ax > D && ay > D) { d = hypotf(ax - D, ay - D) - G; t = D + G * atan2f(ax - D, ay - D); } else if (ay > ax) { d = ay - M; t = ax; } else { d = ax - M; t = D + ARCO + D - ay; }
+    float k = 1.5f - fabsf(d); if (k <= 0) continue;
+    bool sotto = y >= 120, sinistra = x < 120; float s = sinistra ? (sotto ? t : 2 * Q - t) : sotto ? 4 * Q - t : 2 * Q + t;
+    uint16_t l = s > fin ? rgb(22, 25, 31) : mischia(NERO, c, .3f + .7f * s / fin); if (carica && fabsf(s - fin) < 5) l = mischia(l, BIANCO, respiro);
+    uint16_t& p = px[y * LATO + x]; p = swp(mischia(swp(p), l, min(1.0f, k))); }
+  tela.fillSmoothRoundRect(92, 219, 56, 30, 10, NERO);
+  tela.fillSmoothRoundRect(98, 222, 42, 15, 5, GRIGIO); tela.fillSmoothRoundRect(99, 223, 40, 13, 4, SCURO); tela.fillRect(141, 227, 2, 5, GRIGIO);
+  tela.setClipRect(99, 223, max(1, 40 * perc / 100), 13); tela.fillSmoothRoundRect(99, 223, 40, 13, 4, mischia(NERO, c, .55f)); tela.clearClipRect();
+  if (carica) icona(I_FULMINE, 108, 229, BIANCO, .45f); testo(String(perc), carica ? 124 : 119, 229, F12, BIANCO);
+  if (carica) fps = max(fps, 4); fps = min(fps, 10);
+}
 static uint32_t accesoDa = 0; static time_t spentoAlle = 0;
 static void accendi() {
   if (acceso) return;
@@ -390,6 +423,8 @@ static void cavo() {
     else if (sscanf(r.c_str(), "lento %d", &a) == 1) comeBatteria = a;       // risparmio anche col cavo, per misurarlo
     else if (sscanf(r.c_str(), "radio %d", &a) == 1) { imp.aereo = !a; reteVoglio(a); }
     else if (sscanf(r.c_str(), "luce %d", &a) == 1) imp.luce = constrain(a, 0, 1000);
+    else if (r == "comodino") { accendi(); ultimoUso = millis() - 3600000; }      // subito il salvaschermo in carica
+    else if (sscanf(r.c_str(), "batt %d", &a) == 1) battFinta = a;       // carica inventata per le foto, -1 = quella vera
     else if (r == "galleria") { accendi(); apriGalleria(); }
     else if (sscanf(r.c_str(), "ampli %d", &a) == 1) { extern void provaAmpli(int); provaAmpli(a); Serial.println("amplificatore: prova finita"); }
     else if (r == "rapido") { accendi(); sopra(RAPIDO, 4); } else if (r == "recenti") { accendi(); sopra(RECENTI, 1); } else if (r == "tasto") tastoFinto = true; else if (r == "tasti") { extern String tastoStoria; Serial.println("tasti: " + tastoStoria); } else if (r == "fuori" || r == "dentro") { extern volatile int provaFuori; provaFuori = r == "fuori" ? 2 : 0; } else if (r == "spegni") spegniSchermo(); else if (sscanf(r.c_str(), "dormi %d", &a) == 1) { spegniSchermo(); dormiLeggero(a, imp.tocco, false); setCpuFrequencyMhz(240); accendi(); }   // sonno vero anche col cavo
@@ -473,9 +508,10 @@ void loop() {
     return;
   }
   // 240 MHz nelle app, 160 sui quadranti, 80 fra un'immagine e l'altra. Fra 160 e 80 il cambio è immediato, da 240 no
-  const bool cavoSu = energia.usb && !comeBatteria; const int veloce = vista == IN_APP || cavoSu ? 240 : 160; if (vista == IN_APP || cavoSu ? getCpuFrequencyMhz() != 240 : getCpuFrequencyMhz() == 240) setCpuFrequencyMhz(veloce);
+  const bool cavoSu = energia.usb && !comeBatteria && !comodino; const int veloce = vista == IN_APP || cavoSu ? 240 : 160; if (vista == IN_APP || cavoSu ? getCpuFrequencyMhz() != 240 : getCpuFrequencyMhz() == 240) setCpuFrequencyMhz(veloce);
   static Vista primaDi = QUADRANTE, primaDietro = QUADRANTE; static int primaApp = -1;
   if (tastoTenuto) { tastoTenuto = false; if (!allarmeAttivo() && vista != SPEGNERE) { vibra(60); resta(); vista = primaDi; appOra = primaApp; dietro = primaDietro; sopra(SPEGNERE, 5); colpi = 0; } }      // Annulla riporta a prima della pressione
+  if (tasto && comodino && !allarmeAttivo()) { resta(); tasto = false; }      // il primo colpo toglie solo il salvaschermo
   if (tasto) { primaDi = vista; primaApp = appOra; primaDietro = dietro; }
   if (tasto) {                                           // 1 colpo: esce, o dal quadrante apre le app; 2: comandi rapidi; 3: torcia
     vibra(15); resta(); bool ancora = ora_ms - tastoAlle < 550; tastoAlle = ora_ms; colpi = ancora ? colpi + 1 : 1;
@@ -486,15 +522,17 @@ void loop() {
   int32_t limite = vista == QUADRANTE ? imp.spegni * 1000 : max(imp.spegni * 1000, 25000);
   comodino = false;
   if ((int32_t)(ora_ms - ultimoUso) > limite && !allarmeAttivo()) {
-    if (!energia.usb || notte()) { spegniSchermo(); return; }
+    if (!energia.usb) { spegniSchermo(); return; }
     comodino = true; if (vista != QUADRANTE) { vista = QUADRANTE; appOra = -1; prima = true; salvaImp(); }
   }
+  if (!comodino && composto) ridisegna = true;
   sfuma(); if (prima) prossimo = ora_ms;
   if ((int32_t)(ora_ms - prossimo) < 0) { dita(); if (!dito.appena && !dito.su && !ridisegna) { if (veloce == 160 && getCpuFrequencyMhz() != 80) setCpuFrequencyMhz(80); delay(dito.giu ? 3 : 8); return; } } else dita();
   ridisegna = false; if (veloce == 160) setCpuFrequencyMhz(160);
   static uint32_t scorso = 0; dt = min(.1f, (ora_ms - scorso) / 1000.0f); scorso = ora_ms;
   leggiMoto(); if (motoFinto) moto = mf;
   if (dito.giu && !allarmeAttivo()) prossimo = ora_ms;
+  scomponi();
   if (allarmeAttivo()) { fps = 25; allarmeDisegna(); }
   else {
     // dalle app si esce solo col tasto; il quadrante non reagisce agli sfioramenti
@@ -512,6 +550,7 @@ void loop() {
     banner(); if (vista != v) return; barreDisegna();
     if (brindDa) { uint32_t e = millis() - brindDa; if (e > 1800) brindDa = 0; else { fps = max(fps, 20); int w = min(228, largo(brind, F14) + 32); scheda(120 - w / 2, 196, w, 32, rgb(20, 24, 32), 16); testo(brind, 120, 212, F14, BIANCO); } }
   }
+  if (comodino && !allarmeAttivo() && vista == QUADRANTE && !bannerDa && !barre && !brindDa) inCarica();
   float k = transDa ? (millis() - transDa) / 230.0f : 1;
   if (k < 1 && transDir) {
     k = 1 - (1 - k) * (1 - k) * (1 - k); fps = 60; int d = 240 * k;

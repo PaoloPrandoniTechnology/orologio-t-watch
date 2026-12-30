@@ -142,9 +142,14 @@ L'orologio ha **un tasto solo**, di lato. Il resto si fa col dito.
 | **Alzare il polso** | accende lo schermo: braccio giù, poi su, fermo un secondo |
 
 - **Lo schermo si spegne da solo dopo 12 secondi.** È normale, basta il tasto. Si cambia in Impostazioni.
+- **In carica invece resta acceso, con la luce al minimo** (circa il 2 %, 1,5 % di notte): si vede il quadrante scelto, una linea sottile sul bordo che si allunga con la carica e in basso una piccola batteria con dentro il fulmine e la percentuale. Un tocco o il tasto riportano la luce normale; due tocchi di fila, a luce normale, spengono lo schermo.
 - **Un avviso si butta via trascinandolo di lato.**
 - **Le app preferite** (quattro al massimo) si scelgono con la stella nel menu.
 - Il palmo della mano appoggiato sullo schermo viene ignorato.
+
+![L'orologio in carica al 12, 47 e 100 %](docs/in-carica.png)
+
+*In carica: rosso sotto il 20 %, ambra sotto il 50 %, poi verde. Qui la luce è alzata per farlo vedere.*
 
 ## 🧰 Che cosa ti serve
 

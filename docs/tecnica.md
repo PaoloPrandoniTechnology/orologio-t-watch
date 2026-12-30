@@ -74,6 +74,8 @@ Misurati dal chip di alimentazione, sul cavo a carica ferma; precisione circa 5 
 
 La carica: arrivato a 4,2 volt il chip la chiude e riparte da solo solo sotto circa 4,1. Fra il 94 e il 100 % può quindi stare fermo. Il programma prova a rabboccare sotto 4,13 volt, al massimo ogni 10 minuti.
 
+In carica, passato il tempo di spegnimento, parte il salvaschermo (`inCarica()` in `main.cpp`): il quadrante si disegna come sempre, poi si rimpicciolisce appena, da 240 a 230 punti, per lasciare il filo alla linea della carica. Al massimo 10 immagini al secondo e processore rallentato, così scalda poco. Il primo tocco lo toglie e basta, senza premere i tasti del quadrante.
+
 ## Problemi di questo orologio, e come sono stati risolti
 
 ### L'audio lo spegneva
@@ -113,5 +115,6 @@ LovyanGFX, per disegnare una cifra da 110 punti, chiede fino a 9 KB di pila tutt
 | `foto` | manda l'immagine dello schermo |
 | `radio 0`, `carica 0`, `mA` | modalità aereo; carica ferma; consumo medio |
 | `dormi 3`, `profondo 60 5` | sonno leggero e profondo |
+| `comodino`, `batt 47` | subito il salvaschermo in carica; carica inventata per le foto (`batt -1` torna a quella vera) |
 
 `strumenti/schermate.py` rifà tutte le immagini di questa cartella con dati inventati. Le stesse prove si fanno via MQTT con `strumenti/foto_rete.py`.
