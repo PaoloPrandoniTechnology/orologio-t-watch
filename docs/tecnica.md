@@ -32,7 +32,7 @@ Misure e prove del 30/12/2026 su un T-Watch 2020 V1.
 
 **Un quadrante nuovo**: scrivi una funzione `void mio(bool prima)` che disegna su `tela`, e aggiungi una riga in fondo a `quadranti.cpp`: nome, funzione, ogni quanti millisecondi si ridisegna, gruppo.
 
-`strumenti/font.py` ricrea i caratteri (Inter, licenza OFL), `strumenti/cerchi.py` la tabella `dati/cerchi.bin` per i disegni circolari, `strumenti/corsa_disegni.py` il fiore e le icone di chi corre. `strumenti/memoria.py` parte da solo a ogni compilazione: Wi-Fi e Bluetooth insieme
+`strumenti/font.py` ricrea i caratteri (Inter, licenza OFL), `strumenti/cerchi.py` la tabella `dati/cerchi.bin` per i disegni circolari, `strumenti/corsa_disegni.py` il fiore e le icone di chi corre, `strumenti/guida_pdf.py` il PDF della guida (stessi disegni di `dati/corsa.html`: si cambia lì, poi si rifà il PDF). `strumenti/memoria.py` parte da solo a ogni compilazione: Wi-Fi e Bluetooth insieme
 non stanno nella memoria veloce del chip, e sposta altrove le funzioni di calendario.
 
 ## Copia del programma di prima

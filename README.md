@@ -120,7 +120,7 @@ All'accensione l'orologio può chiedere **chi lo indossa**. La seconda persona t
 - **Sessioni su misura**: tot minuti di corsa, tot di cammino, tot veloce, ripetuti quanto vuoi. Vibra e suona in modo diverso a ogni cambio.
 - **Programmi pronti**: da zero a 5 km in nove settimane, ripetute, piramide, cadenza, stretching guidato.
 - **Un fiore che sboccia** a ogni corsa della settimana.
-- **Dal telefono** si prepara tutto inquadrando un codice, senza installare niente.
+- **Dal telefono** si prepara tutto inquadrando un codice, senza installare niente. Dentro c'è anche una **guida a figure**, pure in [PDF](docs/corsa-guida.pdf).
 - **In Home Assistant** le corse arrivano da sole al rientro 🏠
 
 ![Un allenamento dall'inizio alla fine](docs/corsa-allenamento.png)

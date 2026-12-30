@@ -17,6 +17,13 @@ Con `""` l'orologio resta di una persona sola e non chiede niente.
 **Chi lo indossa?** Lo chiede quando si accende: si tocca una metà dello schermo. Se nessuno tocca, dopo 15 secondi sceglie l'ultima persona (l'anello attorno al tondo è il tempo che resta); il tasto conferma subito.
 Si cambia anche dalle Impostazioni di tutti e due, con **Passa a…**: si riavvia in pochi secondi. Al risveglio dal sonno non lo richiede.
 
+## La guida a figure
+
+Per chi non è pratico di tecnologia c'è una guida fatta quasi solo di disegni: accenderlo, la prima corsa, i colori, il menu, collegare il telefono, che cosa fare se qualcosa non va.
+
+- **Sul telefono**: nella pagina dell'orologio, scheda **Guida**. Funziona senza internet.
+- **In PDF**, da mandare con un messaggio: [corsa-guida.pdf](corsa-guida.pdf), con pagine strette come un telefono. Col nome giusto si rifà così: `python strumenti/guida_pdf.py Giulia docs/corsa-guida.pdf` (serve Edge o Chrome).
+
 ## Come si usa
 
 Tasti grandi, una cosa per volta. Il dito può sbavare: un tocco vale anche se scivola un po'.
