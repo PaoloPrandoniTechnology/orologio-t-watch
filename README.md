@@ -254,7 +254,7 @@ Il programma sa anche parlare col telefono via Bluetooth: riceve notifiche e chi
 - **Chi ha l'orologio in mano può usare i comandi**: non c'è un blocco. Per questo il pacchetto di esempio **non apre porte né cancelli**. Se vuoi aggiungerlo, leggi prima [i consigli](docs/home-assistant.md#il-tasto-cancello).
 - Usalo dentro casa: il collegamento con MQTT non è cifrato, quindi non esporre il broker su Internet.
 
-## ⚙️ Per gli smanettoni
+## 🔧 Per gli smanettoni
 
 - [docs/tecnica.md](docs/tecnica.md): com'è fatto, i consumi misurati, i problemi di questo orologio e come sono stati risolti, prove dal cavo, aggiornamento senza fili.
 - [docs/home-assistant.md](docs/home-assistant.md): messaggi MQTT, campo per campo.
