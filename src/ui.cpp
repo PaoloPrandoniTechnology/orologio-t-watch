@@ -3,8 +3,8 @@
 
 uint16_t accento = CIANO;
 Dito dito;
-static lgfx::VLWfont car[8];
-static lgfx::PointerWrapper dati[8];
+static lgfx::VLWfont car[14];
+static lgfx::PointerWrapper dati[14];
 static const uint16_t *tabAng, *tabRag;                 // angolo e raggio di ogni punto dal centro: anelli grandi veloci
 
 uint16_t mischia(uint16_t a, uint16_t b, float k) {
@@ -22,9 +22,9 @@ uint16_t arcobaleno(float h, float s, float v) {
 }
 
 void uiInizia() {
-  const uint8_t* d[] = {F14_dati, F18_dati, F24_dati, F34_dati, N54_dati, N78_dati, N110_dati, F12_dati};
-  const size_t n[] = {sizeof F14_dati, sizeof F18_dati, sizeof F24_dati, sizeof F34_dati, sizeof N54_dati, sizeof N78_dati, sizeof N110_dati, sizeof F12_dati};
-  for (int i = 0; i < 8; i++) { dati[i].set(d[i], n[i]); if (!car[i].loadFont(&dati[i])) Serial.printf("font %d non caricato\n", i); }
+  const uint8_t* d[] = {F14_dati, F18_dati, F24_dati, F34_dati, N54_dati, N78_dati, N110_dati, F12_dati, E28_dati, E40_dati, E72_dati, M54_dati, M80_dati, E130_dati};
+  const size_t n[] = {sizeof F14_dati, sizeof F18_dati, sizeof F24_dati, sizeof F34_dati, sizeof N54_dati, sizeof N78_dati, sizeof N110_dati, sizeof F12_dati, sizeof E28_dati, sizeof E40_dati, sizeof E72_dati, sizeof M54_dati, sizeof M80_dati, sizeof E130_dati};
+  for (int i = 0; i < 14; i++) { dati[i].set(d[i], n[i]); if (!car[i].loadFont(&dati[i])) Serial.printf("font %d non caricato\n", i); }
   extern const uint16_t cerchi[] asm("_binary_dati_cerchi_bin_start"); tabAng = cerchi; tabRag = cerchi + LATO * LATO;      // angolo e raggio di ogni punto, già calcolati (strumenti/cerchi.py): qui ci voleva più di un secondo
 }
 
@@ -32,7 +32,7 @@ void uiInizia() {
 const lgfx::IFont* carattere(Car f) { return &car[f]; }
 int largo(const String& s, Car f) { tela.setFont(&car[f]); return tela.textWidth(s); }
 int testo(const String& s, int x, int y, Car f, uint16_t c, int al) {
-  static const int8_t alza[] = {5, 7, 9, 13, 20, 29, 40, 4};     // metà altezza delle maiuscole: y è il centro ottico
+  static const int8_t alza[] = {5, 7, 9, 13, 20, 29, 40, 4, 10, 15, 26, 20, 29, 47};     // metà altezza delle maiuscole: y è il centro ottico
   tela.setFont(&car[f]); tela.setTextColor(c);
   tela.setTextDatum(al == 0 ? baseline_left : al == 1 ? baseline_center : baseline_right);
   return tela.drawString(s, x, y + alza[f]);
@@ -51,7 +51,7 @@ static int aCapo(const String& s, int w, Car f, void (*riga)(const String&, int,
 }
 int righeTesto(const String& s, int w, Car f) { return aCapo(s, w, f, nullptr, nullptr); }
 void testoBox(const String& s, int x, int y, int w, int righe, Car f, uint16_t c, int al, int passo) {
-  static const int alt[] = {18, 23, 30, 42, 62, 88, 120, 16};
+  static const int alt[] = {18, 23, 30, 42, 62, 88, 120, 16, 34, 46, 80, 62, 90, 140};
   struct P { int x, y, w, righe, passo, al; Car f; uint16_t c; } p = {x, y, w, righe, passo ? passo : alt[f], al, f, c};
   aCapo(s, w, f, [](const String& r, int n, void* v) { auto& p = *(P*)v; if (n >= p.righe) return; int yy = p.y + n * p.passo;
     if (yy < -20 || yy > 260) return;
@@ -206,6 +206,7 @@ void toccoVigile(bool si) {
 }
 static bool finto; static int fx, fy; static bool fGiu;
 void ditoFinto(bool giu, int x, int y) { finto = true; fGiu = giu; fx = x; fy = y; }
+int ditoLargo = 14, ditoLungo = 650;
 void leggiDito() {
   int x = dito.x, y = dito.y; bool g = dito.giu; Evento e;
   if (finto) { g = fGiu; x = fx; y = fy; if (!fGiu) finto = false; }
@@ -217,10 +218,10 @@ void leggiDito() {
   if (g || dito.su) { dito.x = x; dito.y = y; resta(); }
   dito.giu = g;
   int tx = dito.x - dito.x0, ty = dito.y - dito.y0; uint32_t d = millis() - dito.da;
-  if (g && !dito.lungo && d > 650 && abs(tx) < 14 && abs(ty) < 14) dito.lungo = true;
+  if (g && !dito.lungo && d > ditoLungo && abs(tx) < ditoLargo && abs(ty) < ditoLargo) dito.lungo = true;
   if (dito.su) {
-    if (abs(tx) < 14 && abs(ty) < 14 && d < 650) dito.tap = true;
-    else if (d < 900 && max(abs(tx), abs(ty)) > 26) dito.swipe = abs(tx) > abs(ty) ? (tx > 0 ? 1 : 2) : (ty > 0 ? 3 : 4);
+    if (abs(tx) < ditoLargo && abs(ty) < ditoLargo && d < ditoLungo) dito.tap = true;
+    else if (d < 900 && max(abs(tx), abs(ty)) > max(26, ditoLargo)) dito.swipe = abs(tx) > abs(ty) ? (tx > 0 ? 1 : 2) : (ty > 0 ? 3 : 4);
   }
 }
 // per i comandi che si sentono in tutta la casa: vale solo tenendo premuto mezzo secondo, un tocco lo spiega e basta

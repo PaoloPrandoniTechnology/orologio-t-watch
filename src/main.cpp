@@ -4,6 +4,7 @@
 #include "ui.h"
 #include "rete.h"
 #include "impostazioni.h"
+#include "corsa.h"
 #include <Preferences.h>
 #include <esp_task_wdt.h>
 #include <esp_ota_ops.h>
@@ -425,6 +426,7 @@ static void cavo() {
     else if (sscanf(r.c_str(), "luce %d", &a) == 1) imp.luce = constrain(a, 0, 1000);
     else if (r == "comodino") { accendi(); ultimoUso = millis() - 3600000; }      // subito il salvaschermo in carica
     else if (sscanf(r.c_str(), "batt %d", &a) == 1) battFinta = a;       // carica inventata per le foto, -1 = quella vera
+    else if (sscanf(r.c_str(), "utente %d", &a) == 1) utenteCambia(a);
     else if (r == "galleria") { accendi(); apriGalleria(); }
     else if (sscanf(r.c_str(), "ampli %d", &a) == 1) { extern void provaAmpli(int); provaAmpli(a); Serial.println("amplificatore: prova finita"); }
     else if (r == "rapido") { accendi(); sopra(RAPIDO, 4); } else if (r == "recenti") { accendi(); sopra(RECENTI, 1); } else if (r == "tasto") tastoFinto = true; else if (r == "tasti") { extern String tastoStoria; Serial.println("tasti: " + tastoStoria); } else if (r == "fuori" || r == "dentro") { extern volatile int provaFuori; provaFuori = r == "fuori" ? 2 : 0; } else if (r == "spegni") spegniSchermo(); else if (sscanf(r.c_str(), "dormi %d", &a) == 1) { spegniSchermo(); dormiLeggero(a, imp.tocco, false); setCpuFrequencyMhz(240); accendi(); }   // sonno vero anche col cavo
@@ -450,6 +452,7 @@ void setup() {
   Serial.setRxBufferSize(4096); Serial.begin(921600);
   bool ok = hwInizia(); Serial.printf("\nHW %s: %s\n", ok ? "OK" : "KO", hwEsito.c_str());
   caricaImp(); uiInizia();
+  utente = utenteAvvio(esp_reset_reason() == ESP_RST_POWERON); if (utente) { corsaInizia(perche); return; }
   rammenta();
   if (esp_reset_reason() == ESP_RST_POWERON) {           // presentazione solo quando lo si accende davvero, non a ogni risveglio: gli anelli si chiudono attorno al nome
   uint32_t t0 = millis(); luminosita(luceDi(imp.luce));
@@ -486,10 +489,11 @@ static void spegnere() {
   sfondo(rgb(10, 12, 18), NERO); fps = 20; testo("Orologio di " NOME, 120, 24, F18, GRIGIO);
   auto voce = [&](int x, uint16_t c, const char* n, bool giro) { cerchio(x, 98, 38, c); if (giro) { tela.fillArc(120 + x - 120, 98, 17, 13, -60, 220, BIANCO); tela.fillTriangle(x + 4, 78, x + 4, 92, x + 14, 82, BIANCO); } else { tela.fillArc(x, 98, 17, 13, -50, 230, BIANCO); tela.fillRect(x - 2, 78, 4, 18, BIANCO); } testo(n, x, 152, F18, BIANCO); return toccato(x - 50, 54, 100, 112); };
   if (voce(66, ROSSO, "Spegni", false)) { salvaImp(); ricorda(); spegniTutto(); delay(1500); }
-  if (voce(174, AMBRA, "Riavvia", true)) { salvaImp(); rtcDaOra(); ricorda(); luminosita(0); delay(60); ESP.restart(); }
+  if (voce(174, AMBRA, "Riavvia", true)) { salvaImp(); rtcDaOra(); ricorda(); luminosita(0); delay(60); if (DUE_UTENTI) utenteChiedi(); ESP.restart(); }
   if (bottone("Annulla", 50, 188, 140, 40)) torna();
 }
 void loop() {
+  if (utente) { corsaCiclo(); return; }
   extern volatile bool aggiorna; if (aggiorna) { resta(); delay(50); return; }
   static uint32_t prossimo = 0, en = 0; ora_ms = millis();
   cavo(); if (cronoRete()) Serial.println("ora presa da Internet");

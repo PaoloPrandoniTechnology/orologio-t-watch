@@ -75,6 +75,7 @@ enum Risveglio { R_TASTO, R_TOCCO, R_POLSO, R_TEMPO };
 Risveglio dormiLeggero(uint32_t secondi, bool conTocco, bool conPolso);
 uint32_t passiOggi(); extern volatile uint32_t passiVisti;   // solo dal ciclo principale; gli altri compiti leggono passiVisti
 void passiAzzera();
+uint32_t passiGrezzi(); extern bool passiFermi;     // il contatore del sensore; passiFermi: i passi di chi corre non finiscono nel conto del primo utente
 
 // ---- infrarossi
 void irSpegniTv(int quale);    // -1 = tutte le marche, una dopo l'altra

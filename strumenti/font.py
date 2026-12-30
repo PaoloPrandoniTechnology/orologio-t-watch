@@ -6,7 +6,9 @@ TTF = QUI / 'inter.ttf'
 TESTO = ''.join(map(chr, range(33, 127))) + '−àèéìòùÀÈÉÌÒÙ°·€→←↑↓–’“”«»…²³×√Σπψ±≈Ω'
 CIFRE = '0123456789:.,-%°'
 FONT = [('F14', 14, 500, TESTO), ('F18', 18, 500, TESTO), ('F24', 24, 600, TESTO), ('F34', 34, 700, TESTO),
-        ('N54', 54, 300, CIFRE), ('N78', 78, 700, CIFRE), ('N110', 110, 800, CIFRE), ('F12', 12, 600, TESTO)]
+        ('N54', 54, 300, CIFRE), ('N78', 78, 700, CIFRE), ('N110', 110, 800, CIFRE), ('F12', 12, 600, TESTO),
+        ('E28', 28, 300, TESTO), ('E40', 40, 250, TESTO), ('E72', 72, 200, CIFRE),
+        ('M54', 54, 380, CIFRE), ('M80', 80, 380, CIFRE), ('E130', 130, 200, '0123456789')]     # sottili: per chi corre
 
 def vlw(px, peso, lettere):
     f = ImageFont.truetype(str(TTF), px)

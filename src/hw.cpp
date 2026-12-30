@@ -85,9 +85,10 @@ void leggiMoto() {
 bool alzato() { return moto.z > .35f && moto.y < .25f && fabsf(moto.x) < .6f && moto.forza > .6f && moto.forza < 1.5f; }
 static uint32_t passiBase = 0, passiPersi = 0; static int passiGiorno = -1;     // persi: contati dal sensore mentre il programma non c'era
 RTC_DATA_ATTR static uint32_t passiSensore = 0;
-volatile uint32_t passiVisti = 0;
+volatile uint32_t passiVisti = 0; bool passiFermi = false;
+uint32_t passiGrezzi() { return bmaOk ? bma.getPedometerCounter() : 0; }
 uint32_t passiOggi() {
-  if (!bmaOk) return 0;
+  if (!bmaOk || passiFermi) return passiVisti;
   static uint32_t letto = 0, quando = 0;
   if (!quando || millis() - quando > 1000) { letto = bma.getPedometerCounter(); quando = millis(); }
   struct tm t = adesso();
@@ -365,7 +366,7 @@ static void giu() {
 void sonnoProfondo(uint32_t s, uint32_t orecchio, bool conPolso, bool conTocco, time_t mosso) {
   leggiMoto();
   while (inSuono || sPos >= 0) delay(10);
-  { uint32_t tot = passiOggi(); Preferences p; p.begin("passi"); if (p.getUInt("base", 0) != tot) p.putUInt("base", tot); p.end(); passiSensore = bma.getPedometerCounter(); }
+  if (!passiFermi) { uint32_t tot = passiOggi(); Preferences p; p.begin("passi"); if (p.getUInt("base", 0) != tot) p.putUInt("base", tot); p.end(); passiSensore = bma.getPedometerCounter(); }
   spegniAmpli(); luminosita(0); schermo.sleep(); schermo.waitDisplay();
   bma.configAccelerometer(SensorBMA423::RANGE_4G, SensorBMA423::ODR_50HZ);
   scriviT(0xA5, 1); axp.clearIrqStatus(); bma.readIrqStatus();

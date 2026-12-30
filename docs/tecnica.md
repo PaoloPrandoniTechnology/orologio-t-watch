@@ -27,11 +27,12 @@ Misure e prove del 30/12/2026 su un T-Watch 2020 V1.
 | `quadranti.cpp`, `quadranti_dati.cpp`, `quadranti_vivi.cpp` | quadranti classici, coi dati, da toccare; elenco completo in fondo a `quadranti.cpp` |
 | `quadro.cpp`, `quadranti_lancette.cpp`, `quadranti_digitali*.cpp` | forme comuni, quadranti a lancette e digitali |
 | `pittore.cpp` | Pittore LED |
+| `corsa.cpp`, `corsa_ui.cpp`, `corsa_rete.cpp` | la versione per chi corre: motore degli allenamenti, schermate, pagina per il telefono (`dati/corsa.html`) e invio delle corse |
 | `app*.cpp` | le app; l'elenco è in `app.cpp` |
 
 **Un quadrante nuovo**: scrivi una funzione `void mio(bool prima)` che disegna su `tela`, e aggiungi una riga in fondo a `quadranti.cpp`: nome, funzione, ogni quanti millisecondi si ridisegna, gruppo.
 
-`strumenti/font.py` ricrea i caratteri (Inter, licenza OFL), `strumenti/cerchi.py` la tabella `dati/cerchi.bin` per i disegni circolari. `strumenti/memoria.py` parte da solo a ogni compilazione: Wi-Fi e Bluetooth insieme
+`strumenti/font.py` ricrea i caratteri (Inter, licenza OFL), `strumenti/cerchi.py` la tabella `dati/cerchi.bin` per i disegni circolari, `strumenti/corsa_disegni.py` il fiore e le icone di chi corre. `strumenti/memoria.py` parte da solo a ogni compilazione: Wi-Fi e Bluetooth insieme
 non stanno nella memoria veloce del chip, e sposta altrove le funzioni di calendario.
 
 ## Copia del programma di prima
@@ -116,5 +117,10 @@ LovyanGFX, per disegnare una cifra da 110 punti, chiede fino a 9 KB di pila tutt
 | `radio 0`, `carica 0`, `mA` | modalità aereo; carica ferma; consumo medio |
 | `dormi 3`, `profondo 60 5` | sonno leggero e profondo |
 | `comodino`, `batt 47` | subito il salvaschermo in carica; carica inventata per le foto (`batt -1` torna a quella vera) |
+
+**In modalità corsa** i comandi sono altri: `va 1 0` e `menu 1` aprono le pagine, `avanti 60` fa passare un minuto, `passi 27` aggiunge passi, `prova` controlla il motore degli allenamenti, `fluido` e `fps` misurano le immagini al secondo,
+`finte 9` inventa nove corse (solo in memoria), `nocavo 600` fa credere di essere a batteria (il numero è ogni quanti secondi riprova a mandare le corse), `utente 0` torna alla prima persona, `azzera` **cancella** corse e sessioni. `strumenti/schermate_corsa.py` rifà le immagini della corsa.
+
+Misurato il 30/12/2026: scorrimento fra le pagine 55-79 immagini al secondo, fiore che sboccia circa 20. Il disegno usa tutti e due i processori e le pagine accanto si preparano mentre nessuno tocca.
 
 `strumenti/schermate.py` rifà tutte le immagini di questa cartella con dati inventati. Le stesse prove si fanno via MQTT con `strumenti/foto_rete.py`.

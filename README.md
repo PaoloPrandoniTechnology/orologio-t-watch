@@ -12,7 +12,7 @@
 ![Home Assistant](https://img.shields.io/badge/Home%20Assistant-facoltativo-18BCF2?logo=homeassistant&logoColor=white)
 ![Licenza MIT](https://img.shields.io/badge/licenza-MIT-6cc04a)
 
-**[Perché è speciale](#-perché-è-speciale)** · **[I quadranti](#-i-146-quadranti)** · **[Le app](#-le-52-app)** · **[Pittore LED](#-pittore-led)** · **[Come si usa](#-come-si-usa)** · **[Che cosa ti serve](#-che-cosa-ti-serve)** · **[Installalo](#-installalo-passo-passo)** · **[Home Assistant](#-collegarlo-a-home-assistant)** · **[Problemi](#-se-qualcosa-non-va)** · **[Privacy](#-privacy-e-sicurezza)** · **[Per gli smanettoni](#-per-gli-smanettoni)**
+**[Perché è speciale](#-perché-è-speciale)** · **[I quadranti](#-i-146-quadranti)** · **[Le app](#-le-52-app)** · **[Per chi corre](#-una-versione-per-chi-corre)** · **[Pittore LED](#-pittore-led)** · **[Come si usa](#-come-si-usa)** · **[Che cosa ti serve](#-che-cosa-ti-serve)** · **[Installalo](#-installalo-passo-passo)** · **[Home Assistant](#-collegarlo-a-home-assistant)** · **[Problemi](#-se-qualcosa-non-va)** · **[Privacy](#-privacy-e-sicurezza)** · **[Per gli smanettoni](#-per-gli-smanettoni)**
 
 </div>
 
@@ -36,6 +36,7 @@ lo carichi col cavo USB e hai quadranti, timer, giochi, strumenti e, se hai **[H
 | 🖌 **Pittore LED** | Dipingi col dito e la striscia LED della cucina cambia mentre disegni |
 | 🎮 **Sedici giochi e meraviglie** | Serpente, 2048, un labirinto 3D, la sabbia che cade inclinando il polso |
 | 🔧 **Un cassetto di attrezzi** | Livella, misuratore di vibrazioni, radar del Wi-Fi, telecomando per la TV, metronomo |
+| 🏃 **Due persone, due orologi** | Chi corre ha una versione tutta sua, senza telefono: [guardala](#-una-versione-per-chi-corre) |
 | 🌙 **Pensato per il buio** | La luce scende sotto l'1 %, e di notte non si accende da solo |
 | 🔋 **Dorme appena può** | Mezzo minuto dopo che lo schermo si è spento si addormenta. Si risveglia in un terzo di secondo |
 
@@ -109,6 +110,22 @@ Tieni il dito sul quadrante: si apre la galleria. Di lato si gira pagina, con le
 ![Giochi](docs/app-giochi.png)
 
 Ci sono anche Torcia, Radar Wi-Fi, Pong sui LED, Energia, Fuori casa e Impostazioni.
+
+## 🏃 Una versione per chi corre
+
+All'accensione l'orologio può chiedere **chi lo indossa**. La seconda persona trova un orologio diverso, fatto per correre lasciando il telefono a casa.
+
+![La scelta dell'utente, i tre colori e il menu](docs/corsa.png)
+
+- **Sessioni su misura**: tot minuti di corsa, tot di cammino, tot veloce, ripetuti quanto vuoi. Vibra e suona in modo diverso a ogni cambio.
+- **Programmi pronti**: da zero a 5 km in nove settimane, ripetute, piramide, cadenza, stretching guidato.
+- **Un fiore che sboccia** a ogni corsa della settimana.
+- **Dal telefono** si prepara tutto inquadrando un codice, senza installare niente.
+- **In Home Assistant** le corse arrivano da sole al rientro 🏠
+
+![Un allenamento dall'inizio alla fine](docs/corsa-allenamento.png)
+
+Si accende scrivendo un nome in `NOME2`. Come funziona, che cosa misura davvero e da dove vengono i programmi: **[docs/corsa.md](docs/corsa.md)**.
 
 ## 🖌 Pittore LED
 
@@ -192,6 +209,7 @@ In Visual Studio Code: **File → Apri cartella**, e scegli quella che contiene 
 ```cpp
 #define NOME "Mario"                       // compare sui quadranti
 #define COGNOME "Rossi"
+#define NOME2 ""                           // una seconda persona che corre, se c'è
 #define WIFI_NOME "nome-del-wifi"
 #define WIFI_CHIAVE "password-del-wifi"
 #define MQTT_IP "192.168.1.10"             // l'indirizzo di Home Assistant
@@ -263,6 +281,7 @@ Il programma sa anche parlare col telefono via Bluetooth: riceve notifiche e chi
 
 - [docs/tecnica.md](docs/tecnica.md): com'è fatto, i consumi misurati, i problemi di questo orologio e come sono stati risolti, prove dal cavo, aggiornamento senza fili.
 - [docs/home-assistant.md](docs/home-assistant.md): messaggi MQTT, campo per campo.
+- [docs/corsa.md](docs/corsa.md): la versione per chi corre, con le fonti dei programmi.
 - [docs/telefono.md](docs/telefono.md): il collegamento Bluetooth cifrato.
 - [docs/idee.md](docs/idee.md): le 120 idee da cui è nato, per chi vuole continuare.
 

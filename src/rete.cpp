@@ -1,6 +1,7 @@
 #include "rete.h"
 #include "ui.h"
 #include "impostazioni.h"
+#include "corsa.h"
 #include "segreti.h"
 #include <WiFi.h>
 #include <WiFiUdp.h>
@@ -84,6 +85,7 @@ QueueHandle_t prove; uint16_t* fotoRete; volatile bool fotoPronta = false;
 static void ricevi(char* argomento, byte* dati, unsigned n) {
   if (!strcmp(argomento, BASE "/prova")) { for (unsigned i = 0; i < n && i < 120; i++) xQueueSend(prove, dati + i, 0); char f = '\n'; xQueueSend(prove, &f, 0); return; }
   JsonDocument j; if (deserializeJson(j, dati, n)) return;
+  if (!strcmp(argomento, CORSE_OK)) { corseArrivate(j["n"] | 0); return; }
   if (!strcmp(argomento, BASE "/casa")) leggiCasa(j);
   else if (!strcmp(argomento, BASE "/storia")) leggiStoria(j);
   else if (!strcmp(argomento, BASE "/avviso")) riceviAvviso(j);
@@ -116,6 +118,7 @@ static void conMqtt() {
     // sessione che resta: gli avvisi arrivati mentre dormiva li consegna il broker al risveglio
     if (!mqtt.connect(minusc("orologio-" NOME).c_str(), MQTT_UTENTE, MQTT_CHIAVE, nullptr, 0, false, nullptr, false)) { Serial.printf("MQTT errore %d\n", mqtt.state()); return; }
     mqtt.subscribe(BASE "/avviso", 1); mqtt.subscribe(BASE "/casa"); mqtt.subscribe(BASE "/storia"); mqtt.subscribe(BASE "/risposta"); mqtt.subscribe(BASE "/prova");
+    if (DUE_UTENTI && corseDaInviare()) { mqtt.subscribe(CORSE_OK); corsePubblica(mqtt); }      // corse di chi ha usato l'orologio prima
     static bool detto = false; if (!detto) { annuncia(); detto = true; }
     invio = 0; statoRete = RETE_CASA; subito = true;
   }

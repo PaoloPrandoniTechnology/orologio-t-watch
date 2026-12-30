@@ -23,7 +23,7 @@ uint16_t arcobaleno(float h, float s = 1, float v = 1);
 extern uint16_t accento;                               // colore scelto nelle impostazioni
 
 // ---- caratteri (Inter)
-enum Car { F14, F18, F24, F34, N54, N78, N110, F12 };
+enum Car { F14, F18, F24, F34, N54, N78, N110, F12, E28, E40, E72, M54, M80, E130 };
 void uiInizia();
 inline String maiusc(String s) { s.toUpperCase(); return s; }
 inline String minusc(String s) { s.toLowerCase(); return s; }
@@ -54,6 +54,7 @@ void iconaMeteo(const String& cond, int x, int y, float k = 1, bool notte = fals
 struct Dito { bool giu = false, appena = false, su = false; int x = 0, y = 0, x0 = 0, y0 = 0, dx = 0, dy = 0; uint32_t da = 0;
   bool tap = false; int swipe = 0; bool lungo = false; };      // swipe: 1 destra, 2 sinistra, 3 giù, 4 su
 extern Dito dito;
+extern int ditoLargo, ditoLungo;               // quanto può spostarsi e durare un tocco: di più per chi corre
 void leggiDito();
 bool toccato(int x, int y, int w, int h);                       // tap dentro il riquadro (lo consuma)
 bool tenuto(int x, int y, int w, int h, uint16_t c = BIANCO, int ms = 550);    // comando che vale solo tenendo premuto

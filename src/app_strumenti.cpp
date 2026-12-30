@@ -2,6 +2,7 @@
 #include "ui.h"
 #include "rete.h"
 #include "impostazioni.h"
+#include "corsa.h"
 #include <WiFi.h>
 #include <Preferences.h>
 static String virgola(float v, int d) { String s(v, (unsigned)d); s.replace('.', ','); return s; }
@@ -96,9 +97,10 @@ void appFuori(bool) {
 }
 // ---------------------------------------------------------------- impostazioni
 void appImpostazioni(bool pr) {
-  static Scorri s; if (pr) s = Scorri(); sfondo(NERO, NERO); fps = 30; s.passo(12 * 50 + 70); int i = 0; auto riga = [&](const char* n, const String& v, uint16_t c = 0xFFFF) { int y = 6 + i++ * 50 - s.y; scheda(6, y, 228, 45, SCURO); testo(n, 18, y + 22, F14, BIANCO, 0); testo(v, 222, y + 22, F14, c == 0xFFFF ? accento : c, 2); if (toccato(6, y, 228, 46)) { vibra(12); return true; } return false; };
+  static Scorri s; if (pr) s = Scorri(); sfondo(NERO, NERO); fps = 30; s.passo((12 + DUE_UTENTI) * 50 + 70); int i = 0; auto riga = [&](const char* n, const String& v, uint16_t c = 0xFFFF) { int y = 6 + i++ * 50 - s.y; scheda(6, y, 228, 45, SCURO); testo(n, 18, y + 22, F14, BIANCO, 0); testo(v, 222, y + 22, F14, c == 0xFFFF ? accento : c, 2); if (toccato(6, y, 228, 46)) { vibra(12); return true; } return false; };
   static const int SP[] = {8, 12, 20, 40}, GI[] = {5, 15, 30, 60, 0}; auto dopo = [](const int* v, int n, int x) { for (int k = 0; k < n; k++) if (v[k] == x) return v[(k + 1) % n]; return v[0]; }; static const uint16_t AC[] = {0x06DF, VERDE, AMBRA, ROSSO, VIOLA, ROSA, BIANCO};
   if (riga("Quadrante", "scegli")) { extern void apriGalleria(); apriGalleria(); return; }
+  if (DUE_UTENTI && riga("Passa a", NOME2)) { salvaImp(); utenteCambia(1); }
   if (riga("Colore", "cambia")) { int k = 0; while (k < 7 && AC[k] != accento) k++; accento = AC[(k + 1) % 7]; } if (riga("Schermo spento dopo", String(imp.spegni) + " s")) imp.spegni = dopo(SP, 4, imp.spegni); if (riga("Si accende col polso", imp.polso ? "sì" : "no")) imp.polso = !imp.polso; if (riga("Si accende col tocco", imp.tocco ? "sì" : "no")) imp.tocco = !imp.tocco; if (riga("Resta sull'app", imp.resta ? "sì" : "no")) imp.resta = !imp.resta;
   if (riga("Wi-Fi", wifiMai ? "spento" : wifiSempre ? "sempre" : "solo se serve")) { extern void wifiGira(); wifiGira(); }
   if (riga("Avvisi da spento ogni", imp.giro ? String(imp.giro) + " min" : "mai")) imp.giro = dopo(GI, 5, imp.giro); if (riga("Notte tranquilla 23–7", imp.notte ? "sì" : "no")) imp.notte = !imp.notte; if (riga("LED al massimo", String(imp.pesoLed) + "%")) imp.pesoLed = imp.pesoLed >= 100 ? 20 : imp.pesoLed + 20; if (riga("Fuori casa", statoRete == RETE_PONTE ? "telefono" : statoRete == RETE_CASA ? "in casa" : "--")) { apri("Fuori casa"); return; } static uint32_t c = 0; if (riga("Spegni l'orologio", c && ora_ms - c < 3000 ? "tocca ancora" : "", ROSSO)) { if (c && ora_ms - c < 3000) spegniTutto(); c = ora_ms; } int y = 6 + i * 50 - s.y; testo("Orologio di " NOME, 120, y + 14, F14, GRIGIO); testo(__DATE__, 120, y + 34, F14, rgb(80, 86, 100)); }

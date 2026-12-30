@@ -3,6 +3,7 @@
 // ---- chi sei: compare sui quadranti
 #define NOME "Mario"
 #define COGNOME "Rossi"
+#define NOME2 ""                     // una seconda persona che usa lo stesso orologio per correre, per esempio "Giulia"; "" se lo usi solo tu
 #define AUTO "Auto"                 // nome del gruppo di quadranti e dell'app dell'auto
 #define BOT "Ambrogio"              // nome dell'assistente a cui fai le domande
 // ---- il Wi-Fi di casa, solo a 2,4 GHz
