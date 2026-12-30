@@ -268,6 +268,8 @@ Il programma sa anche parlare col telefono via Bluetooth: riceve notifiche e chi
 - [`green-apple-bot`](https://github.com/PaoloPrandoniTechnology/green-apple-bot): un vecchio telefono che diventa un robot da mensola. È uno degli assistenti a cui l'orologio può fare domande.
 - [`stazione-meteo-esp8266`](https://github.com/PaoloPrandoniTechnology/stazione-meteo-esp8266): la stazione meteo che riempie «Fuori».
 - [`nodemcu-sht31-temperatura-umidita`](https://github.com/PaoloPrandoniTechnology/nodemcu-sht31-temperatura-umidita): i sensori delle stanze.
+- [`auto-obd`](https://github.com/PaoloPrandoniTechnology/auto-obd): l'app Android che porta sull'orologio le notifiche, le chiamate e i dati della casa quando sei fuori.
+- [`golf-autoradio`](https://github.com/PaoloPrandoniTechnology/golf-autoradio): l'app sorella per l'autoradio Android.
 
 ## 📄 Licenza
 
