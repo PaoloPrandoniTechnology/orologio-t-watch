@@ -1,0 +1,37 @@
+# Facoltativo, solo con una striscia LED con WLED. Pittore LED dell'orologio, tasto «Lascialo acceso»: il disegno tiene fermi i LED della cucina. Va in /config/packages/.
+# Appena la luce si spegne, o cambia colore o effetto, i LED si liberano e tutto torna normale.
+input_boolean:
+  orologio_pittura:
+    name: Disegno dell'orologio sulla striscia
+    icon: mdi:brush
+
+automation:
+  - id: orologio_pittura
+    alias: "Orologio: un disegno sulla striscia"
+    mode: queued
+    triggers:
+      - {trigger: mqtt, topic: orologio/comando, id: disegno}
+      - {trigger: state, entity_id: light.led_cucina, to: "off", id: libera}
+      - {trigger: state, entity_id: light.led_cucina, attribute: effect, id: libera}
+      - {trigger: state, entity_id: light.led_cucina, attribute: rgb_color, id: libera}
+    conditions:
+      - >-
+        {{ trigger.payload_json is mapping and trigger.payload_json.c == 'pittura' if trigger.id == 'disegno' else
+           is_state('input_boolean.orologio_pittura', 'on') and trigger.to_state is not none and trigger.from_state is not none
+           and (trigger.to_state.state == 'off' or (trigger.to_state.state == 'on' and trigger.from_state.state == 'on')) }}
+    actions:
+      - if: "{{ trigger.id == 'disegno' }}"
+        then:
+          - action: input_boolean.turn_on
+            target: {entity_id: input_boolean.orologio_pittura}
+        else:
+          - action: rest_command.orologio_libera_led
+          - action: input_boolean.turn_off
+            target: {entity_id: input_boolean.orologio_pittura}
+
+rest_command:
+  orologio_libera_led:
+    url: "http://192.168.1.20/json/state"      # l'indirizzo della tua striscia WLED
+    method: post
+    content_type: application/json
+    payload: '{"seg": {"id": 0, "frz": false}}'

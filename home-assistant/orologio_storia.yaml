@@ -1,0 +1,32 @@
+# Dati lenti per i quadranti dell'orologio: ultime 24 ore, mese, viaggi e scadenze dell'auto. Va in /config/packages/orologio_storia.yaml.
+automation:
+  - id: orologio_storia
+    alias: "Orologio: storico e auto"
+    description: L'orologio li chiede al massimo ogni quarto d'ora, solo a schermo acceso.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - {trigger: mqtt, topic: orologio/comando}
+    conditions:
+      - "{{ trigger.payload_json is mapping and trigger.payload_json.c == 'storia' }}"
+    actions:
+      - action: recorder.get_statistics
+        data:
+          start_time: "{{ (now() - timedelta(hours=24)).isoformat() }}"
+          statistic_ids: [sensor.casa_potenza, sensor.fuori_temperatura]
+          period: hour
+          types: [mean]
+        response_variable: s
+        continue_on_error: true
+      - action: mqtt.publish
+        data:
+          topic: orologio/storia
+          payload: >-
+            {% set st = (s | default({})).get('statistics', {}) %}
+            {% set v, p = 'sensor.auto_ultimo_viaggio', 'sensor.auto_ultimo_rifornimento' %}
+            {{ dict(w=st.get('sensor.casa_potenza', []) | map(attribute='mean') | map('round') | map('int') | list,
+              f=st.get('sensor.fuori_temperatura', []) | map(attribute='mean') | map('round', 1) | list,
+              mese=states('sensor.casa_energia_mese') | float(0) | round | int,
+              press=states('sensor.fuori_pressione') | float(0) | round | int,
+              auto=[state_attr(v, 'km_l') | float(0), state_attr(v, 'minuti') | int(0), states('sensor.auto_costo_viaggi') | float(0) | round(2), states(p) | float(0), state_attr(p, 'litri') | float(0),
+                state_attr(p, 'prezzo') | float(0), (state_attr(p, 'data') or '')[:5], states('sensor.auto_scadenza_bollo')[:10], states('sensor.auto_scadenza_assicurazione')[:10], states('sensor.auto_scadenza_revisione')[:10]]) | to_json }}

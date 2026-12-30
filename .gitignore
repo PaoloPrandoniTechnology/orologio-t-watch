@@ -1,0 +1,5 @@
+.pio/
+src/segreti.h
+.vscode/
+.foto/
+__pycache__/

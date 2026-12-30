@@ -1,0 +1,170 @@
+# Orologio LilyGO T-Watch 2020. Va in /config/packages/orologio.yaml.
+# ESEMPIO: cambia i nomi delle entità coi tuoi. Quello che non hai si può lasciare: sull'orologio resta vuoto.
+# L'orologio chiede e comanda su orologio/comando: vale solo ciò che è elencato qui sotto. Le posizioni di persone e auto non ci sono apposta.
+# L'ordine delle luci è lo stesso di LUCI in src/app_casa.cpp.
+
+automation:
+  - id: orologio_stato
+    alias: "Orologio: lo stato della casa"
+    description: Parte solo quando l'orologio è sveglio e lo chiede, quindi a orologio spento non fa nulla.
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - {trigger: mqtt, topic: orologio/comando}
+    conditions:
+      - "{{ trigger.payload_json is mapping }}"
+    actions:
+      - if: "{{ trigger.payload_json.c != 'aggiorna' }}"
+        then:
+          - delay: 1.2          # il tempo che il comando abbia effetto
+      - action: weather.get_forecasts
+        target: {entity_id: weather.casa}
+        data: {type: daily}
+        response_variable: previsioni
+        continue_on_error: true
+      - action: mqtt.publish
+        data:
+          topic: orologio/casa
+          payload: >-
+            {% set n = namespace(luci=0, circ=[], el=[], voli=[], prev=[]) %}
+            {% for e in ['light.sala', 'light.cucina', 'light.tavolo', 'light.camera', 'light.faro', 'light.cappa', 'light.led_cucina', 'light.lampada', 'switch.albero_di_natale'] %}{% if is_state(e, 'on') %}{% set n.luci = n.luci + 2 ** loop.index0 %}{% endif %}{% endfor %}
+            {% for e, t in {'climatizzatore': 'Clima', 'lavastoviglie': 'Lavastoviglie', 'cucina': 'Cucina', 'frigorifero': 'Frigorifero', 'lavatrice': 'Lavatrice', 'laboratorio': 'Laboratorio', 'totale_luci': 'Luci', 'televisione': 'TV', 'balance': 'Altro'}.items() %}{% set n.circ = n.circ + [[t, states('sensor.' ~ e ~ '_potenza') | float(0) | round | int]] %}{% endfor %}
+            {% for e, t in {'lavatrice': 'Lavatrice', 'asciugatrice': 'Asciugatrice', 'lavastoviglie': 'Lavastoviglie'}.items() %}{% set n.el = n.el + [[t, 0 if states('sensor.' ~ e ~ '_stato') in ['off', 'unknown', 'unavailable'] else 1, states('sensor.' ~ e ~ '_avanzamento') | float(0) | round | int, states('sensor.' ~ e ~ '_tempo_rimanente') | float(0) | round | int]] %}{% endfor %}
+            {% set la, lo = state_attr('zone.home', 'latitude') | float(0), state_attr('zone.home', 'longitude') | float(0) %}
+            {% for f in (state_attr('sensor.flightradar24_current_in_area', 'flights') or [])[:6] %}{% set dir = (atan2((f.longitude - lo) * cos(la * pi / 180), f.latitude - la) * 180 / pi) | round | int %}
+            {% set n.voli = n.voli + [[(f.flight_number or f.callsign or '?')[:9], (f.aircraft_code or '')[:7], (f.airport_origin_code_iata or '?')[:4], (f.airport_destination_code_iata or '?')[:4], (f.altitude | float(0) * 0.3048) | round | int, (f.ground_speed | float(0) * 1.852) | round | int, f.distance | float(0) | round | int, dir % 360, f.heading | int(0)]] %}{% endfor %}
+            {% for g in ((previsioni | default({})).get('weather.casa', {}).get('forecast', []))[:5] %}{% set n.prev = n.prev + [[['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'][as_local(as_datetime(g.datetime)).weekday()], g.condition, g.temperature | default(0, true) | round | int, g.templow | default(0, true) | round | int, g.precipitation_probability | default(0, true) | int(0)]] %}{% endfor %}
+            {% set m = expand('media_player.sala', 'media_player.camera', 'media_player.tv', 'media_player.tutta_casa') | sort(attribute='state') %}
+            {% set m = (m | selectattr('state', 'eq', 'playing') | list + m | selectattr('state', 'eq', 'paused') | list + [states.media_player.sala]) | first %}
+            {% set su, giu = as_local(as_datetime(state_attr('sun.sun', 'next_rising'))), as_local(as_datetime(state_attr('sun.sun', 'next_setting'))) %}
+            {{ dict(
+              w=states('sensor.casa_potenza') | float(0) | round | int, kwh=states('sensor.casa_energia_oggi') | float(0) | round(1),
+              circ=(n.circ | sort(attribute='1', reverse=true))[:6],
+              fuori=[states('sensor.fuori_temperatura') | float(none) | round(1, default=none), states('sensor.fuori_umidita') | float(none) | round(0, default=none)],
+              pioggia=[states('sensor.fuori_pioggia_intensita') | float(0) | round(1), states('sensor.fuori_pioggia_oggi') | float(0) | round(1)],
+              stanze=[['Sala', states('sensor.sala_temperatura') | float(none) | round(1, default=none), states('sensor.sala_umidita') | float(none) | round(0, default=none)],
+                ['Camera', states('sensor.camera_temperatura') | float(none) | round(1, default=none), states('sensor.camera_umidita') | float(none) | round(0, default=none)],
+                ['Bagno', states('sensor.bagno_temperatura') | float(none) | round(1, default=none), states('sensor.bagno_umidita') | float(none) | round(0, default=none)]],
+              meteo=states('weather.casa'), sole=[su.hour * 60 + su.minute, giu.hour * 60 + giu.minute], prev=n.prev, luci=n.luci, elettro=n.el, voli=n.voli,
+              golf=[states('sensor.auto_carburante') | float(-1) | round | int, states('sensor.auto_autonomia') | float(0) | round | int, states('sensor.auto_km_totali') | float(0) | round | int, states('sensor.auto_benzina_in_litri') | float(0) | round(1),
+                states('sensor.auto_batteria_a_riposo') | float(0) | round(1), is_state('binary_sensor.auto_in_viaggio', 'on') | int, states('sensor.auto_scadenza_tagliando')[:10], states('sensor.auto_ultimo_viaggio') ~ ' km'],
+              bot=[states('sensor.assistente_umore'), is_state('binary_sensor.assistente_acceso', 'on') | int, ''],
+              cappa=[is_state('binary_sensor.cappa_cottura', 'on') | int, states('sensor.cappa_temperatura') | float(0) | round(1), states('sensor.cappa_acqua') | float(0) | round(1), is_state('switch.ventola_cappa', 'on') | int],
+              mus=[(m.attributes.media_title | default('', true) | string)[:60], (m.attributes.media_artist | default('', true) | string)[:44], m.state[:9], (m.attributes.volume_level | default(0, true) * 100) | round | int, m.name[:19]],
+              term=[state_attr('climate.termostato', 'current_temperature'), state_attr('climate.termostato', 'temperature'), states('climate.termostato')[:11], {'heating': 'scalda', 'idle': 'a riposo'}.get(state_attr('climate.termostato', 'hvac_action'), '')],
+              gente=(states.person | selectattr('state', 'eq', 'home') | list | count > 0) | int,
+              rif=((state_attr('calendar.rifiuti', 'message') or '') | string)[:38]) | to_json(ensure_ascii=false) }}
+
+  - id: orologio_comandi
+    alias: "Orologio: i comandi dal polso"
+    mode: queued
+    max: 10
+    triggers:
+      - {trigger: mqtt, topic: orologio/comando}
+    conditions:
+      - "{{ trigger.payload_json is mapping and trigger.payload_json.c is defined and trigger.payload_json.c != 'aggiorna' }}"
+    variables:
+      c: "{{ trigger.payload_json.c }}"
+      id: "{{ trigger.payload_json.id | default('') | string }}"
+      v: "{{ trigger.payload_json.v | default('') | string }}"
+      luci: [light.sala, light.cucina, light.tavolo, light.camera, light.faro, light.cappa, light.led_cucina, light.lampada, switch.albero_di_natale]
+      lettore: "{{ (['media_player.sala', 'media_player.camera', 'media_player.tv', 'media_player.tutta_casa'] | select('is_state', 'playing') | list + ['media_player.sala', 'media_player.camera', 'media_player.tv', 'media_player.tutta_casa'] | select('is_state', 'paused') | list + ['media_player.sala']) | first }}"
+    actions:
+      - choose:
+          - conditions: "{{ c == 'luce' and id | int(-1) in range(0, 9) }}"
+            sequence:
+              - action: "homeassistant.{{ 'turn_on' if v == 'on' else 'turn_off' if v == 'off' else 'toggle' }}"
+                target: {entity_id: "{{ luci[id | int] }}"}
+          - conditions: "{{ c == 'spegni_tutto' }}"
+            sequence:
+              - action: homeassistant.turn_off
+                target: {entity_id: "{{ luci }}"}
+          - conditions: "{{ c == 'tenda' and id in ['alza', 'abbassa', 'stop'] }}"
+            sequence:
+              - action: "script.tenda_{{ id }}"
+          - conditions: "{{ c == 'scena' and id == 'relax' }}"
+            sequence:
+              - action: input_button.press
+                target: {entity_id: input_button.attiva_relax}
+          - conditions: "{{ c == 'scena' and id in ['festa', 'fine_festa'] }}"
+            sequence:
+              - action: "script.{{ 'festa_inizia' if id == 'festa' else 'festa_finisce' }}"
+          - conditions: "{{ c == 'scena' and id == 'segnale' }}"
+            sequence:
+              - action: script.segnale_led
+                data: {effetto: Arcobaleno, durata: 6}
+          - conditions: "{{ c == 'ventola' }}"
+            sequence:
+              - action: switch.toggle
+                target: {entity_id: switch.ventola_cappa}
+          - conditions: "{{ c == 'tg' }}"
+            sequence:
+              - action: script.tg_casa_in_tv
+          - conditions: "{{ c == 'annuncio' and id in ['tavola', 'arrivo', 'silenzio'] }}"
+            sequence:
+              - action: script.annuncio
+                data:
+                  messaggio: "{{ {'tavola': 'A tavola, è pronto!', 'arrivo': 'Arrivo tra un minuto.', 'silenzio': 'Un po’ di silenzio, per favore.'}[id] }}"
+          - conditions: "{{ c == 'musica' and id in ['play', 'prima', 'dopo'] }}"
+            sequence:
+              - action: "media_player.{{ {'play': 'media_play_pause', 'prima': 'media_previous_track', 'dopo': 'media_next_track'}[id] }}"
+                target: {entity_id: "{{ lettore }}"}
+          - conditions: "{{ c == 'musica' and id == 'volume' and v | is_number }}"
+            sequence:
+              - action: media_player.volume_set
+                target: {entity_id: "{{ lettore }}"}
+                data: {volume_level: "{{ ([0, v | float, 100] | sort)[1] / 100 }}"}
+          - conditions: "{{ c == 'termostato' and v | is_number }}"
+            sequence:
+              - action: climate.set_temperature
+                target: {entity_id: climate.termostato}
+                data: {temperature: "{{ ([15, v | float, 24] | sort)[1] }}"}
+          - conditions: "{{ c == 'telefono' }}"
+            sequence:
+              - action: notify.mobile_app_telefono
+                data:
+                  title: "⌚ Sono qui"
+                  message: "L'orologio mi sta cercando."
+                  data: {ttl: 0, priority: high, channel: alarm_stream_max, tag: orologio_trova}
+          - conditions: "{{ c == 'chiedi' and v | length > 0 }}"
+            sequence:
+              - action: conversation.process
+                data:
+                  agent_id: conversation.home_assistant
+                  text: "{{ v[:200] }} (Lo leggo sull'orologio: rispondi in al massimo 50 parole, senza emoji né formattazione.)"
+                response_variable: r
+                continue_on_error: true
+              - action: mqtt.publish
+                data:
+                  topic: orologio/risposta
+                  payload: "{{ dict(x=(r | default({})).get('response', {}).get('speech', {}).get('plain', {}).get('speech', 'Non riesco a rispondere adesso.')[:900]) | to_json(ensure_ascii=false) }}"
+
+  - id: orologio_avvisi
+    alias: "Orologio: gli avvisi della casa"
+    description: "Per mandarne uno: evento avviso_casa con messaggio, urgente e allarme. Restano in coda sul broker finché l'orologio non si sveglia."
+    mode: queued
+    max: 10
+    triggers:
+      - {trigger: event, event_type: avviso_casa}
+    actions:
+      - action: script.orologio_avvisa
+        data:
+          testo: "{{ trigger.event.data.messaggio }}"
+          colore: "{{ 'rosso' if trigger.event.data.allarme | default(false) | bool(false) else 'ambra' if trigger.event.data.urgente | default(false) | bool(false) else 'ciano' }}"
+
+script:
+  orologio_avvisa:
+    alias: Orologio, mostra un avviso
+    description: Vibra e scrive sull'orologio. Se dorme, lo riceve al collegamento dopo (entro un quarto d'ora).
+    icon: mdi:watch-vibrate
+    mode: queued
+    fields:
+      testo: {name: Testo, required: true, selector: {text: }}
+      titolo: {name: Titolo, selector: {text: }}
+      colore: {name: Colore, selector: {select: {options: [ciano, verde, ambra, rosso, viola]}}}
+    sequence:
+      - action: mqtt.publish
+        data:
+          topic: orologio/avviso
+          qos: 1
+          payload: "{{ dict(t=(titolo | default('Casa', true))[:24], x=(testo | string)[:300], k=colore | default('ciano', true)) | to_json(ensure_ascii=false) }}"
